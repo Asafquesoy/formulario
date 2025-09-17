@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Gráficas – PROYECTO R</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+  <style>
+    /* Evita crecimiento infinito y respeta tu layout */
+    .chart-box { position: relative; height: 300px; }
+    .chart-box > canvas { width: 100% !important; height: 100% !important; display: block; transition: none !important; }
+  </style>
+</head>
+<body>
+  <!-- Toasts -->
+  <div id="flash-root">
+    {% with messages = get_flashed_messages(with_categories=True) %}
+      {% for category, m in messages %}
+        <div class="toast {{ category }}" role="status" aria-live="polite">{{ m }}</div>
+      {% endfor %}
+    {% endwith %}
+  </div>
+
+  <div class="container">
+    <section class="form" aria-labelledby="titleGraficas">
+      <h2 id="titleGraficas" class="title" style="color:#3fb46c;">Gráficas de resultados</h2>
+      <p class="helper">Conteos globales por opción exactamente como en el formulario.</p>
+
+      {% set data = chart_data or {} %}
+      {% if not has_data %}
+        <p class="helper">Aún no hay datos para graficar. Te invito a <a href="{{ url_for('formulario') }}">contestar el formulario</a>.</p>
+        <p class="helper"><a class="submit" href="{{ url_for('formulario') }}" style="display:inline-block;text-decoration:none;text-align:center;">Ir al formulario</a></p>
+      {% else %}
+
+        <span class="input-span">
+          <label for="chartType" class="label">Tipo de gráfica</label>
+          <select id="chartType" name="chartType" autocomplete="off">
+            <option value="bar" selected>Barras</option>
+            <option value="pie">Pastel</option>
+            <option value="doughnut">Dona</option>
+            <option value="radar">Radar</option>
+          </select>
+        </span>
+
+        {% for i in range(1, 11) %}
+          {% set qkey = 'q' ~ i %}
+          <span class="input-span">
+            <label class="label">{{ question_titles[qkey] }}</label>
+            <div class="chart-box">
+              <canvas id="{{ qkey }}" aria-label="Gráfica {{ question_titles[qkey] }}" role="img"></canvas>
+            </div>
+          </span>
+        {% endfor %}
+
+        <div style="margin-top:12px;">
+          <a class="submit" href="{{ url_for('formulario') }}" style="display:inline-block;text-decoration:none;text-align:center;">Volver al formulario</a>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <script>
+    // Toasts
+    (function () {
+      const toasts = Array.from(document.querySelectorAll('.toast'));
+      setTimeout(() => toasts.forEach(t => t.classList.add('show')), 10);
+      setTimeout(() => toasts.forEach(t => t.classList.add('hide')), 3000);
+      document.addEventListener('click', (e) => {
+        if (e.target.classList.contains('toast')) e.target.remove();
+      });
+    })();
+
+    // Datos del servidor
+    const chartData = {{ chart_data | tojson }};
+    const chartTypeSelect = document.getElementById('chartType');
+
+    const charts = {};
+    const baseOptions = {
+      responsive: true,
+      maintainAspectRatio: false,
+      resizeDelay: 200,
+      animation: { duration: 0 },
+      plugins: {
+        legend: { display: false },
+        datalabels: {
+          anchor: 'end',
+          align: 'top',
+          formatter: (v) => (typeof v === 'number' ? v : ''),
+          clip: true
+        },
+        tooltip: { enabled: true }
+      },
+      scales: {
+        y: { beginAtZero: true, ticks: { precision: 0 } },
+        x: { ticks: { maxRotation: 45, minRotation: 0 } }
+      }
+    };
+
+    function dataFor(labels, values) {
+      return {
+        labels,
+        datasets: [{
+          label: 'Respuestas',
+          data: values,
+          borderWidth: 1
+        }]
+      };
+    }
+
+    function drawChart(id, type, labels, values) {
+      const canvas = document.getElementById(id);
+      if (!canvas) return;
+
+      const isCircular = type === 'pie' || type === 'doughnut' || type === 'radar';
+      const options = JSON.parse(JSON.stringify(baseOptions));
+      if (isCircular) {
+        delete options.scales;
+        options.plugins.legend.display = true;
+        options.plugins.datalabels.align = 'center';
+        options.plugins.datalabels.anchor = 'center';
+      }
+
+      if (charts[id]) charts[id].destroy();
+      charts[id] = new Chart(canvas, {
+        type,
+        data: dataFor(labels, values),
+        options,
+        plugins: [ChartDataLabels],
+      });
+    }
+
+    function renderAll(type) {
+      for (let i = 1; i <= 10; i++) {
+        const key = `q${i}`;
+        const labels = (chartData[key] && chartData[key].labels) || [];
+        const values = (chartData[key] && chartData[key].values) || [];
+        drawChart(key, type, labels, values);
+      }
+    }
+
+    if (chartTypeSelect) {
+      renderAll(chartTypeSelect.value);
+      chartTypeSelect.addEventListener('change', (e) => renderAll(e.target.value));
+    }
+  </script>
+</body>
+</html>

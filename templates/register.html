@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Registro – PROYECTO R</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <!-- Toasts -->
+  <div id="flash-root">
+    {% with messages = get_flashed_messages(with_categories=True) %}
+      {% for category, m in messages %}
+        <div class="toast {{ category }}" role="status" aria-live="polite">{{ m }}</div>
+      {% endfor %}
+    {% endwith %}
+  </div>
+
+  <div class="container">
+    <form class="form" method="POST" action="{{ url_for('registro') }}" id="regForm">
+      <h2 class="title" style="color:#3fb46c;">Crear cuenta</h2>
+
+      <span class="input-span">
+        <label for="name" class="label">Nombre</label>
+        <input type="text" name="name" id="name" required autocomplete="name" />
+      </span>
+
+      <span class="input-span">
+        <label for="email" class="label">Correo</label>
+        <input type="email" name="email" id="email" required autocomplete="email" />
+      </span>
+
+      <span class="input-span">
+        <label for="password" class="label">Contraseña</label>
+        <input type="password" name="password" id="password" required autocomplete="new-password" />
+      </span>
+
+      <span class="input-span">
+        <label for="confirm" class="label">Confirmar contraseña</label>
+        <input type="password" name="confirm" id="confirm" required autocomplete="new-password" />
+      </span>
+
+      <input class="submit" type="submit" value="Registrarse" id="submitBtn" />
+      <span class="span">¿Ya tienes cuenta? <a href="{{ url_for('home') }}">Inicia sesión</a></span>
+    </form>
+  </div>
+
+  <script>
+    (function () {
+      const toasts = Array.from(document.querySelectorAll('.toast'));
+      setTimeout(() => toasts.forEach(t => t.classList.add('show')), 10);
+      setTimeout(() => toasts.forEach(t => t.classList.add('hide')), 3000);
+      document.addEventListener('click', (e) => {
+        if (e.target.classList.contains('toast')) e.target.remove();
+      });
+    })();
+
+    const form = document.getElementById('regForm');
+    const btn = document.getElementById('submitBtn');
+    form.addEventListener('submit', function() {
+      btn.disabled = true;
+      btn.value = 'Registrando...';
+    });
+  </script>
+</body>
+</html>

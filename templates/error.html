@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Error {{ code }} – PROYECTO R</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="container">
+    <div class="form" style="background:#2a2a2a;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:1rem;">
+      <h2 class="title">Error {{ code }}</h2>
+      <p class="helper">{{ msg }}</p>
+      <p class="helper"><a href="{{ url_for('home') }}">Volver al inicio</a></p>
+    </div>
+  </div>
+</body>
+</html>
